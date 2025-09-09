@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Trips - RiccoRide</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 RiccoRide Dashboard</h1>
+            <nav>
+                <a href="index.html">Dashboard</a>
+                <a href="trips.html" class="active">Manage Trips</a>
+                <a href="manage-data.html">Manage Data</a>
+                <a href="reports.html">Reports</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="form-section">
+                <h2>Add New Trip</h2>
+                <form id="tripForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="date">Date</label>
+                            <input type="date" id="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="tripType">Trip Type</label>
+                            <select id="tripType" required>
+                                <option value="">Select Type</option>
+                                <option value="Company">Company</option>
+                                <option value="Individual">Individual</option>
+                                <option value="Outsource">Outsource</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="route">Route</label>
+                            <input type="text" id="route" placeholder="From - To" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="routeType">Route Type</label>
+                            <select id="routeType" required>
+                                <option value="">Select Route Type</option>
+                                <option value="One Way">One Way</option>
+                                <option value="Round Trip">Round Trip</option>
+                                <option value="Multi-City">Multi-City</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="kilometre">Distance (KM)</label>
+                            <input type="number" id="kilometre" min="0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="vehicleId">Vehicle</label>
+                            <select id="vehicleId">
+                                <option value="">Select Vehicle</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="vehicleDetailsGroup" style="display: none;">
+                        <label for="vehicleDetails">Vehicle Details (for outsource)</label>
+                        <input type="text" id="vehicleDetails" placeholder="Vehicle details">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="driverId">Driver</label>
+                        <select id="driverId">
+                            <option value="">Select Driver</option>
+                        </select>
+                    </div>
+
+                    <!-- Company Trip Fields -->
+                    <div id="companyFields" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="companyId">Company</label>
+                                <select id="companyId">
+                                    <option value="">Select Company</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="totalDays">Total Days</label>
+                                <input type="number" id="totalDays" min="0" step="0.1">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="startDateTime">Start Date & Time</label>
+                                <input type="datetime-local" id="startDateTime">
+                            </div>
+                            <div class="form-group">
+                                <label for="endDateTime">End Date & Time</label>
+                                <input type="datetime-local" id="endDateTime">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Individual/Outsource Trip Fields -->
+                    <div id="clientFields" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="clientName">Client Name</label>
+                                <input type="text" id="clientName" placeholder="Client name">
+                            </div>
+                            <div class="form-group">
+                                <label for="clientPhone">Client Phone</label>
+                                <input type="tel" id="clientPhone" placeholder="Client phone">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Outsource Trip Fields -->
+                    <div id="outsourceFields" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="vendorName">Vendor Name</label>
+                                <input type="text" id="vendorName" placeholder="Vendor name">
+                            </div>
+                            <div class="form-group">
+                                <label for="vendorShare">Vendor Share (₹)</label>
+                                <input type="number" id="vendorShare" min="0" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Financial Information -->
+                    <h3 style="margin: 20px 0 10px 0; color: #1e293b;">Financial Details</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="paymentMethod">Payment Method</label>
+                            <select id="paymentMethod" required>
+                                <option value="">Select Method</option>
+                                <option value="Cash">Cash</option>
+                                <option value="UPI">UPI</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Cheque">Cheque</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="payment">Payment Amount (₹)</label>
+                            <input type="number" id="payment" min="0" step="0.01" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label for="driverCost">Driver Cost (₹)</label>
+                            <input type="number" id="driverCost" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="fuelCost">Fuel Cost (₹)</label>
+                            <input type="number" id="fuelCost" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="tollParking">Toll & Parking (₹)</label>
+                            <input type="number" id="tollParking" min="0" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="maintenance">Maintenance Cost (₹)</label>
+                            <input type="number" id="maintenance" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="maintenanceReason">Maintenance Reason</label>
+                            <input type="text" id="maintenanceReason" placeholder="Reason for maintenance">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <textarea id="description" rows="3" placeholder="Additional notes about the trip"></textarea>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary">Add Trip</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetForm()">Reset</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="form-section">
+                <h2>Recent Trips</h2>
+                <div id="tripsTable">
+                    <div class="loading">Loading trips...</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Our Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/database.js"></script>
+    <script>
+        let vehicles = [];
+        let drivers = [];
+        let companies = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set today's date as default
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+            // Wait for database to be ready
+            window.addEventListener('dbReady', loadTripsPage);
+            if (db.isReady) {
+                loadTripsPage();
+            }
+
+            // Trip type change handler
+            document.getElementById('tripType').addEventListener('change', handleTripTypeChange);
+
+            // Form submit handler
+            document.getElementById('tripForm').addEventListener('submit', handleTripSubmit);
+        });
+
+        async function loadTripsPage() {
+            try {
+                // Load dropdown data
+                vehicles = await db.getAll('vehicles');
+                drivers = await db.getAll('drivers');
+                companies = await db.getAll('companies');
+
+                populateDropdowns();
+                loadTripsTable();
+            } catch (error) {
+                console.error('Error loading trips page:', error);
+            }
+        }
+
+        function populateDropdowns() {
+            const vehicleSelect = document.getElementById('vehicleId');
+            const driverSelect = document.getElementById('driverId');
+            const companySelect = document.getElementById('companyId');
+
+            // Clear existing options (except first)
+            vehicleSelect.innerHTML = '<option value="">Select Vehicle</option>';
+            driverSelect.innerHTML = '<option value="">Select Driver</option>';
+            companySelect.innerHTML = '<option value="">Select Company</option>';
+
+            // Populate vehicles
+            vehicles.filter(v => v.status === 'Active').forEach(vehicle => {
+                const option = document.createElement('option');
+                option.value = vehicle.id;
+                option.textContent = `${vehicle.number} - ${vehicle.name}`;
+                vehicleSelect.appendChild(option);
+            });
+
+            // Populate drivers
+            drivers.filter(d => d.status === 'Active').forEach(driver => {
+                const option = document.createElement('option');
+                option.value = driver.id;
+                option.textContent = driver.name;
+                driverSelect.appendChild(option);
+            });
+
+            // Populate companies
+            companies.filter(c => c.status === 'Active').forEach(company => {
+                const option = document.createElement('option');
+                option.value = company.id;
+                option.textContent = company.name;
+                companySelect.appendChild(option);
+            });
+        }
+
+        function handleTripTypeChange() {
+            const tripType = document.getElementById('tripType').value;
+            const companyFields = document.getElementById('companyFields');
+            const clientFields = document.getElementById('clientFields');
+            const outsourceFields = document.getElementById('outsourceFields');
+            const vehicleDetailsGroup = document.getElementById('vehicleDetailsGroup');
+
+            // Hide all conditional fields
+            companyFields.style.display = 'none';
+            clientFields.style.display = 'none';
+            outsourceFields.style.display = 'none';
+            vehicleDetailsGroup.style.display = 'none';
+
+            // Show relevant fields based on trip type
+            if (tripType === 'Company') {
+                companyFields.style.display = 'block';
+            } else if (tripType === 'Individual') {
+                clientFields.style.display = 'block';
+            } else if (tripType === 'Outsource') {
+                clientFields.style.display = 'block';
+                outsourceFields.style.display = 'block';
+                vehicleDetailsGroup.style.display = 'block';
+            }
+        }
+
+        async function handleTripSubmit(event) {
+            event.preventDefault();
+
+            try {
+                const formData = new FormData(event.target);
+                const tripData = {
+                    date: document.getElementById('date').value,
+                    trip_type: document.getElementById('tripType').value,
+                    route: document.getElementById('route').value,
+                    route_type: document.getElementById('routeType').value,
+                    kilometre: parseFloat(document.getElementById('kilometre').value) || 0,
+                    vehicle_id: document.getElementById('vehicleId').value || null,
+                    vehicle_details: document.getElementById('vehicleDetails').value || null,
+                    driver_id: document.getElementById('driverId').value || null,
+                    company_id: document.getElementById('companyId').value || null,
+                    start_date_time: document.getElementById('startDateTime').value || null,
+                    end_date_time: document.getElementById('endDateTime').value || null,
+                    total_days: parseFloat(document.getElementById('totalDays').value) || 0,
+                    client_name: document.getElementById('clientName').value || null,
+                    client_phone: document.getElementById('clientPhone').value || null,
+                    vendor_name: document.getElementById('vendorName').value || null,
+                    vendor_share: parseFloat(document.getElementById('vendorShare').value) || 0,
+                    payment_method: document.getElementById('paymentMethod').value,
+                    payment: parseFloat(document.getElementById('payment').value) || 0,
+                    driver_cost: parseFloat(document.getElementById('driverCost').value) || 0,
+                    fuel_cost: parseFloat(document.getElementById('fuelCost').value) || 0,
+                    toll_parking: parseFloat(document.getElementById('tollParking').value) || 0,
+                    maintenance: parseFloat(document.getElementById('maintenance').value) || 0,
+                    maintenance_reason: document.getElementById('maintenanceReason').value || null,
+                    description: document.getElementById('description').value || null
+                };
+
+                await db.addTrip(tripData);
+                
+                alert('Trip added successfully!');
+                resetForm();
+                loadTripsTable();
+
+            } catch (error) {
+                console.error('Error adding trip:', error);
+                alert('Error adding trip. Please try again.');
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('tripForm').reset();
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            handleTripTypeChange(); // Hide conditional fields
+        }
+
+        async function loadTripsTable() {
+            const tripsTable = document.getElementById('tripsTable');
+            
+            try {
+                const trips = await db.getTrips(10); // Get latest 10 trips
+
+                if (trips.length === 0) {
+                    tripsTable.innerHTML = '<p>No trips found. Add your first trip above.</p>';
+                    return;
+                }
+
+                let tableHtml = `
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Route</th>
+                                <th>Vehicle</th>
+                                <th>Driver</th>
+                                <th>Payment</th>
+                                <th>Profit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                trips.forEach(trip => {
+                    const vehicle = vehicles.find(v => v.id === trip.vehicle_id);
+                    const driver = drivers.find(d => d.id === trip.driver_id);
+                    
+                    const costs = (trip.driver_cost || 0) + (trip.fuel_cost || 0) + 
+                                 (trip.maintenance || 0) + (trip.toll_parking || 0) + 
+                                 (trip.vendor_share || 0);
+                    const profit = (trip.payment || 0) - costs;
+
+                    tableHtml += `
+                        <tr>
+                            <td>${new Date(trip.date).toLocaleDateString('en-IN')}</td>
+                            <td><span class="trip-type ${trip.trip_type.toLowerCase()}">${trip.trip_type}</span></td>
+                            <td>${trip.route}</td>
+                            <td>${vehicle ? vehicle.number : trip.vehicle_details || 'N/A'}</td>
+                            <td>${driver ? driver.name : 'N/A'}</td>
+                            <td>₹${(trip.payment || 0).toLocaleString('en-IN')}</td>
+                            <td class="profit ${profit >= 0 ? 'positive' : 'negative'}">₹${profit.toLocaleString('en-IN')}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHtml += '</tbody></table>';
+                tripsTable.innerHTML = tableHtml;
+
+            } catch (error) {
+                console.error('Error loading trips table:', error);
+                tripsTable.innerHTML = '<div class="error">Error loading trips. Please refresh.</div>';
+            }
+        }
+    </script>
+</body>
+</html>

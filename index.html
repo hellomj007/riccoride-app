@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RiccoRide - Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 RiccoRide Dashboard</h1>
+            <nav>
+                <a href="index.html" class="active">Dashboard</a>
+                <a href="trips.html">Manage Trips</a>
+                <a href="manage-data.html">Manage Data</a>
+                <a href="reports.html">Reports</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Today's Trips</h3>
+                    <div class="stat-value" id="todaysTrips">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>This Month Revenue</h3>
+                    <div class="stat-value" id="monthRevenue">₹0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>This Month Profit</h3>
+                    <div class="stat-value" id="monthProfit">₹0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Active Vehicles</h3>
+                    <div class="stat-value" id="activeVehicles">0</div>
+                </div>
+            </div>
+
+            <div class="dashboard-content">
+                <div class="recent-trips">
+                    <h2>Recent Trips</h2>
+                    <div id="recentTrips">Loading...</div>
+                </div>
+
+                <div class="quick-actions">
+                    <h2>Quick Actions</h2>
+                    <div class="actions-grid">
+                        <a href="trips.html" class="action-card">
+                            <h3>➕ Add Trip</h3>
+                            <p>Record a new trip</p>
+                        </a>
+                        <a href="manage-data.html" class="action-card">
+                            <h3>🚛 Manage Fleet</h3>
+                            <p>Vehicles & Drivers</p>
+                        </a>
+                        <a href="reports.html" class="action-card">
+                            <h3>📊 View Reports</h3>
+                            <p>Revenue & Profit</p>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Our Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/database.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

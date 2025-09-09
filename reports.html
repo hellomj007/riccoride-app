@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - RiccoRide</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 RiccoRide Dashboard</h1>
+            <nav>
+                <a href="index.html">Dashboard</a>
+                <a href="trips.html">Manage Trips</a>
+                <a href="manage-data.html">Manage Data</a>
+                <a href="reports.html" class="active">Reports</a>
+            </nav>
+        </header>
+
+        <main>
+            <!-- Report Filters -->
+            <div class="form-section">
+                <h2>Generate Reports</h2>
+                <div class="report-filters">
+                    <div class="form-group">
+                        <label for="reportType">Report Type</label>
+                        <select id="reportType">
+                            <option value="monthly">Monthly Report</option>
+                            <option value="daily">Daily Report</option>
+                            <option value="custom">Custom Date Range</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="monthYear">Month & Year</label>
+                        <input type="month" id="monthYear">
+                    </div>
+                    <div class="form-group" id="customDateGroup" style="display: none;">
+                        <label for="startDate">Start Date</label>
+                        <input type="date" id="startDate">
+                    </div>
+                    <div class="form-group" id="customDateGroup2" style="display: none;">
+                        <label for="endDate">End Date</label>
+                        <input type="date" id="endDate">
+                    </div>
+                    <div class="form-group" id="dailyDateGroup" style="display: none;">
+                        <label for="dailyDate">Select Date</label>
+                        <input type="date" id="dailyDate">
+                    </div>
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="button" class="btn btn-primary" onclick="generateReport()">Generate Report</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Results -->
+            <div id="reportResults" style="display: none;">
+                <!-- Summary Stats -->
+                <div class="report-card">
+                    <h2 id="reportTitle">Report Summary</h2>
+                    <div class="report-stats" id="reportStats">
+                        <!-- Stats will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Trip Breakdown -->
+                <div class="report-card">
+                    <h2>Trip Breakdown</h2>
+                    <div id="tripBreakdown">
+                        <!-- Breakdown will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Detailed Trips Table -->
+                <div class="report-card">
+                    <h2>Detailed Trips</h2>
+                    <div id="detailedTrips">
+                        <!-- Table will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Export Options -->
+                <div class="report-card">
+                    <h2>Export Options</h2>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" onclick="printReport()">🖨️ Print Report</button>
+                        <button class="btn btn-secondary" onclick="exportToCSV()">📊 Export to CSV</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Our Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/database.js"></script>
+    <script>
+        let currentReportData = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set current month as default
+            const now = new Date();
+            document.getElementById('monthYear').value = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+            document.getElementById('dailyDate').value = now.toISOString().split('T')[0];
+
+            // Report type change handler
+            document.getElementById('reportType').addEventListener('change', handleReportTypeChange);
+
+            // Wait for database to be ready
+            window.addEventListener('dbReady', function() {
+                generateReport(); // Auto-generate current month report
+            });
+
+            if (db.isReady) {
+                generateReport();
+            }
+        });
+
+        function handleReportTypeChange() {
+            const reportType = document.getElementById('reportType').value;
+            const customDateGroup = document.getElementById('customDateGroup');
+            const customDateGroup2 = document.getElementById('customDateGroup2');
+            const dailyDateGroup = document.getElementById('dailyDateGroup');
+
+            // Hide all conditional fields
+            customDateGroup.style.display = 'none';
+            customDateGroup2.style.display = 'none';
+            dailyDateGroup.style.display = 'none';
+
+            // Show relevant fields
+            if (reportType === 'custom') {
+                customDateGroup.style.display = 'block';
+                customDateGroup2.style.display = 'block';
+            } else if (reportType === 'daily') {
+                dailyDateGroup.style.display = 'block';
+            }
+        }
+
+        async function generateReport() {
+            try {
+                const reportType = document.getElementById('reportType').value;
+                let startDate, endDate, reportTitle;
+
+                if (reportType === 'monthly') {
+                    const monthYear = document.getElementById('monthYear').value;
+                    if (!monthYear) {
+                        alert('Please select a month and year.');
+                        return;
+                    }
+                    const [year, month] = monthYear.split('-');
+                    startDate = `${year}-${month}-01`;
+                    const lastDay = new Date(year, month, 0).getDate();
+                    endDate = `${year}-${month}-${lastDay.toString().padStart(2, '0')}`;
+                    reportTitle = `Monthly Report - ${new Date(year, month - 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`;
+                } else if (reportType === 'daily') {
+                    const dailyDate = document.getElementById('dailyDate').value;
+                    if (!dailyDate) {
+                        alert('Please select a date.');
+                        return;
+                    }
+                    startDate = endDate = dailyDate;
+                    reportTitle = `Daily Report - ${new Date(dailyDate).toLocaleDateString('en-IN')}`;
+                } else if (reportType === 'custom') {
+                    startDate = document.getElementById('startDate').value;
+                    endDate = document.getElementById('endDate').value;
+                    if (!startDate || !endDate) {
+                        alert('Please select both start and end dates.');
+                        return;
+                    }
+                    reportTitle = `Custom Report - ${new Date(startDate).toLocaleDateString('en-IN')} to ${new Date(endDate).toLocaleDateString('en-IN')}`;
+                }
+
+                // Fetch data
+                const trips = await getTripsInRange(startDate, endDate);
+                const vehicles = await db.getAll('vehicles');
+                const drivers = await db.getAll('drivers');
+                const companies = await db.getAll('companies');
+
+                currentReportData = {
+                    trips,
+                    vehicles,
+                    drivers,
+                    companies,
+                    startDate,
+                    endDate,
+                    reportTitle
+                };
+
+                displayReport(currentReportData);
+
+            } catch (error) {
+                console.error('Error generating report:', error);
+                alert('Error generating report. Please try again.');
+            }
+        }
+
+        async function getTripsInRange(startDate, endDate) {
+            const { data: trips, error } = await supabase
+                .from('trips')
+                .select('*')
+                .gte('date', startDate)
+                .lte('date', endDate)
+                .order('date', { ascending: false });
+
+            if (error) {
+                console.error('Error fetching trips:', error);
+                return [];
+            }
+            return trips || [];
+        }
+
+        function displayReport(reportData) {
+            const { trips, vehicles, drivers, companies, reportTitle } = reportData;
+
+            // Calculate summary stats
+            const totalTrips = trips.length;
+            const totalRevenue = trips.reduce((sum, trip) => sum + (trip.payment || 0), 0);
+            const totalCosts = trips.reduce((sum, trip) => {
+                return sum + (trip.driver_cost || 0) + (trip.fuel_cost || 0) + 
+                       (trip.maintenance || 0) + (trip.toll_parking || 0) + (trip.vendor_share || 0);
+            }, 0);
+            const totalProfit = totalRevenue - totalCosts;
+            const totalKilometers = trips.reduce((sum, trip) => sum + (trip.kilometre || 0), 0);
+
+            // Display title and stats
+            document.getElementById('reportTitle').textContent = reportTitle;
+            
+            const statsHtml = `
+                <div class="report-stat">
+                    <div class="report-stat-value">${totalTrips}</div>
+                    <div class="report-stat-label">Total Trips</div>
+                </div>
+                <div class="report-stat">
+                    <div class="report-stat-value">₹${totalRevenue.toLocaleString('en-IN')}</div>
+                    <div class="report-stat-label">Total Revenue</div>
+                </div>
+                <div class="report-stat">
+                    <div class="report-stat-value">₹${totalCosts.toLocaleString('en-IN')}</div>
+                    <div class="report-stat-label">Total Costs</div>
+                </div>
+                <div class="report-stat">
+                    <div class="report-stat-value" style="color: ${totalProfit >= 0 ? '#059669' : '#dc2626'}">₹${totalProfit.toLocaleString('en-IN')}</div>
+                    <div class="report-stat-label">Net Profit</div>
+                </div>
+                <div class="report-stat">
+                    <div class="report-stat-value">${totalKilometers.toLocaleString('en-IN')}</div>
+                    <div class="report-stat-label">Total KM</div>
+                </div>
+            `;
+            document.getElementById('reportStats').innerHTML = statsHtml;
+
+            // Trip breakdown by type
+            const tripsByType = trips.reduce((acc, trip) => {
+                acc[trip.trip_type] = (acc[trip.trip_type] || 0) + 1;
+                return acc;
+            }, {});
+
+            let breakdownHtml = '<h3>Trips by Type</h3><div class="report-stats">';
+            Object.entries(tripsByType).forEach(([type, count]) => {
+                breakdownHtml += `
+                    <div class="report-stat">
+                        <div class="report-stat-value">${count}</div>
+                        <div class="report-stat-label">${type} Trips</div>
+                    </div>
+                `;
+            });
+            breakdownHtml += '</div>';
+
+            // Revenue breakdown by type
+            const revenueByType = trips.reduce((acc, trip) => {
+                acc[trip.trip_type] = (acc[trip.trip_type] || 0) + (trip.payment || 0);
+                return acc;
+            }, {});
+
+            breakdownHtml += '<h3 style="margin-top: 30px;">Revenue by Type</h3><div class="report-stats">';
+            Object.entries(revenueByType).forEach(([type, revenue]) => {
+                breakdownHtml += `
+                    <div class="report-stat">
+                        <div class="report-stat-value">₹${revenue.toLocaleString('en-IN')}</div>
+                        <div class="report-stat-label">${type} Revenue</div>
+                    </div>
+                `;
+            });
+            breakdownHtml += '</div>';
+            
+            document.getElementById('tripBreakdown').innerHTML = breakdownHtml;
+
+            // Detailed trips table
+            if (trips.length > 0) {
+                let tableHtml = `
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Route</th>
+                                <th>Vehicle</th>
+                                <th>Driver</th>
+                                <th>KM</th>
+                                <th>Revenue</th>
+                                <th>Costs</th>
+                                <th>Profit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                trips.forEach(trip => {
+                    const vehicle = vehicles.find(v => v.id === trip.vehicle_id);
+                    const driver = drivers.find(d => d.id === trip.driver_id);
+                    
+                    const costs = (trip.driver_cost || 0) + (trip.fuel_cost || 0) + 
+                                 (trip.maintenance || 0) + (trip.toll_parking || 0) + 
+                                 (trip.vendor_share || 0);
+                    const profit = (trip.payment || 0) - costs;
+
+                    tableHtml += `
+                        <tr>
+                            <td>${new Date(trip.date).toLocaleDateString('en-IN')}</td>
+                            <td><span class="trip-type ${trip.trip_type.toLowerCase()}">${trip.trip_type}</span></td>
+                            <td>${trip.route}</td>
+                            <td>${vehicle ? vehicle.number : trip.vehicle_details || 'N/A'}</td>
+                            <td>${driver ? driver.name : 'N/A'}</td>
+                            <td>${trip.kilometre || 0}</td>
+                            <td>₹${(trip.payment || 0).toLocaleString('en-IN')}</td>
+                            <td>₹${costs.toLocaleString('en-IN')}</td>
+                            <td class="profit ${profit >= 0 ? 'positive' : 'negative'}">₹${profit.toLocaleString('en-IN')}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHtml += '</tbody></table>';
+                document.getElementById('detailedTrips').innerHTML = tableHtml;
+            } else {
+                document.getElementById('detailedTrips').innerHTML = '<p>No trips found for the selected period.</p>';
+            }
+
+            // Show results
+            document.getElementById('reportResults').style.display = 'block';
+        }
+
+        function printReport() {
+            window.print();
+        }
+
+        function exportToCSV() {
+            if (!currentReportData || !currentReportData.trips.length) {
+                alert('No data to export.');
+                return;
+            }
+
+            const { trips, vehicles, drivers } = currentReportData;
+            
+            let csvContent = "Date,Type,Route,Vehicle,Driver,KM,Revenue,Driver Cost,Fuel Cost,Maintenance,Toll/Parking,Vendor Share,Total Costs,Profit\n";
+
+            trips.forEach(trip => {
+                const vehicle = vehicles.find(v => v.id === trip.vehicle_id);
+                const driver = drivers.find(d => d.id === trip.driver_id);
+                
+                const costs = (trip.driver_cost || 0) + (trip.fuel_cost || 0) + 
+                             (trip.maintenance || 0) + (trip.toll_parking || 0) + 
+                             (trip.vendor_share || 0);
+                const profit = (trip.payment || 0) - costs;
+
+                csvContent += `${trip.date},${trip.trip_type},"${trip.route}",${vehicle ? vehicle.number : trip.vehicle_details || 'N/A'},${driver ? driver.name : 'N/A'},${trip.kilometre || 0},${trip.payment || 0},${trip.driver_cost || 0},${trip.fuel_cost || 0},${trip.maintenance || 0},${trip.toll_parking || 0},${trip.vendor_share || 0},${costs},${profit}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `RiccoRide_Report_${currentReportData.startDate}_to_${currentReportData.endDate}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>

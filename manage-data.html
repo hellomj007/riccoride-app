@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Data - RiccoRide</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 RiccoRide Dashboard</h1>
+            <nav>
+                <a href="index.html">Dashboard</a>
+                <a href="trips.html">Manage Trips</a>
+                <a href="manage-data.html" class="active">Manage Data</a>
+                <a href="reports.html">Reports</a>
+            </nav>
+        </header>
+
+        <main>
+            <!-- Vehicles Section -->
+            <div class="form-section">
+                <h2>Manage Vehicles</h2>
+                <form id="vehicleForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="vehicleName">Vehicle Name</label>
+                            <input type="text" id="vehicleName" required placeholder="e.g., Swift Dzire">
+                        </div>
+                        <div class="form-group">
+                            <label for="vehicleNumber">Vehicle Number</label>
+                            <input type="text" id="vehicleNumber" required placeholder="e.g., MH12AB1234">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="vehicleType">Vehicle Type</label>
+                            <select id="vehicleType" required>
+                                <option value="">Select Type</option>
+                                <option value="Sedan">Sedan</option>
+                                <option value="SUV">SUV</option>
+                                <option value="Hatchback">Hatchback</option>
+                                <option value="Tempo">Tempo</option>
+                                <option value="Bus">Bus</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="vehicleOwner">Owner</label>
+                            <select id="vehicleOwner" required>
+                                <option value="Own">Own</option>
+                                <option value="Rented">Rented</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button type="submit" class="btn btn-primary">Add Vehicle</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetVehicleForm()">Reset</button>
+                    </div>
+                </form>
+
+                <div id="vehiclesTable" style="margin-top: 30px;">
+                    <div class="loading">Loading vehicles...</div>
+                </div>
+            </div>
+
+            <!-- Drivers Section -->
+            <div class="form-section">
+                <h2>Manage Drivers</h2>
+                <form id="driverForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="driverName">Driver Name</label>
+                            <input type="text" id="driverName" required placeholder="Full name">
+                        </div>
+                        <div class="form-group">
+                            <label for="driverPhone">Phone Number</label>
+                            <input type="tel" id="driverPhone" required placeholder="10-digit number">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="licenseNumber">License Number</label>
+                        <input type="text" id="licenseNumber" placeholder="DL number (optional)">
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button type="submit" class="btn btn-primary">Add Driver</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetDriverForm()">Reset</button>
+                    </div>
+                </form>
+
+                <div id="driversTable" style="margin-top: 30px;">
+                    <div class="loading">Loading drivers...</div>
+                </div>
+            </div>
+
+            <!-- Companies Section -->
+            <div class="form-section">
+                <h2>Manage Companies</h2>
+                <form id="companyForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="companyName">Company Name</label>
+                            <input type="text" id="companyName" required placeholder="Company name">
+                        </div>
+                        <div class="form-group">
+                            <label for="contactPerson">Contact Person</label>
+                            <input type="text" id="contactPerson" placeholder="Contact person name">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="companyPhone">Phone</label>
+                            <input type="tel" id="companyPhone" placeholder="Company phone">
+                        </div>
+                        <div class="form-group">
+                            <label for="companyEmail">Email</label>
+                            <input type="email" id="companyEmail" placeholder="Company email">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="companyAddress">Address</label>
+                        <textarea id="companyAddress" rows="2" placeholder="Company address"></textarea>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button type="submit" class="btn btn-primary">Add Company</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetCompanyForm()">Reset</button>
+                    </div>
+                </form>
+
+                <div id="companiesTable" style="margin-top: 30px;">
+                    <div class="loading">Loading companies...</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Our Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/database.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Wait for database to be ready
+            window.addEventListener('dbReady', loadManageDataPage);
+            if (db.isReady) {
+                loadManageDataPage();
+            }
+
+            // Form submit handlers
+            document.getElementById('vehicleForm').addEventListener('submit', handleVehicleSubmit);
+            document.getElementById('driverForm').addEventListener('submit', handleDriverSubmit);
+            document.getElementById('companyForm').addEventListener('submit', handleCompanySubmit);
+        });
+
+        async function loadManageDataPage() {
+            try {
+                await Promise.all([
+                    loadVehiclesTable(),
+                    loadDriversTable(),
+                    loadCompaniesTable()
+                ]);
+            } catch (error) {
+                console.error('Error loading manage data page:', error);
+            }
+        }
+
+        // Vehicle Management
+        async function handleVehicleSubmit(event) {
+            event.preventDefault();
+
+            try {
+                const vehicleData = {
+                    name: document.getElementById('vehicleName').value,
+                    number: document.getElementById('vehicleNumber').value.toUpperCase(),
+                    type: document.getElementById('vehicleType').value,
+                    owner: document.getElementById('vehicleOwner').value,
+                    status: 'Active'
+                };
+
+                await db.add('vehicles', vehicleData);
+                
+                alert('Vehicle added successfully!');
+                resetVehicleForm();
+                loadVehiclesTable();
+
+            } catch (error) {
+                console.error('Error adding vehicle:', error);
+                alert('Error adding vehicle. Please try again.');
+            }
+        }
+
+        function resetVehicleForm() {
+            document.getElementById('vehicleForm').reset();
+        }
+
+        async function loadVehiclesTable() {
+            const vehiclesTable = document.getElementById('vehiclesTable');
+            
+            try {
+                const vehicles = await db.getAll('vehicles');
+
+                if (vehicles.length === 0) {
+                    vehiclesTable.innerHTML = '<p>No vehicles found. Add your first vehicle above.</p>';
+                    return;
+                }
+
+                let tableHtml = `
+                    <h3>Vehicles List</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Number</th>
+                                <th>Type</th>
+                                <th>Owner</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                vehicles.forEach(vehicle => {
+                    tableHtml += `
+                        <tr>
+                            <td>${vehicle.name}</td>
+                            <td><strong>${vehicle.number}</strong></td>
+                            <td>${vehicle.type}</td>
+                            <td>${vehicle.owner}</td>
+                            <td><span class="status ${vehicle.status.toLowerCase()}">${vehicle.status}</span></td>
+                            <td>
+                                <button class="btn btn-secondary" onclick="toggleVehicleStatus(${vehicle.id}, '${vehicle.status}')">
+                                    ${vehicle.status === 'Active' ? 'Deactivate' : 'Activate'}
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                tableHtml += '</tbody></table>';
+                vehiclesTable.innerHTML = tableHtml;
+
+            } catch (error) {
+                console.error('Error loading vehicles table:', error);
+                vehiclesTable.innerHTML = '<div class="error">Error loading vehicles. Please refresh.</div>';
+            }
+        }
+
+        async function toggleVehicleStatus(id, currentStatus) {
+            try {
+                const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
+                await db.update('vehicles', id, { status: newStatus });
+                loadVehiclesTable();
+            } catch (error) {
+                console.error('Error updating vehicle status:', error);
+                alert('Error updating vehicle status.');
+            }
+        }
+
+        // Driver Management
+        async function handleDriverSubmit(event) {
+            event.preventDefault();
+
+            try {
+                const driverData = {
+                    name: document.getElementById('driverName').value,
+                    phone: document.getElementById('driverPhone').value,
+                    license_number: document.getElementById('licenseNumber').value || null,
+                    status: 'Active'
+                };
+
+                await db.add('drivers', driverData);
+                
+                alert('Driver added successfully!');
+                resetDriverForm();
+                loadDriversTable();
+
+            } catch (error) {
+                console.error('Error adding driver:', error);
+                alert('Error adding driver. Please try again.');
+            }
+        }
+
+        function resetDriverForm() {
+            document.getElementById('driverForm').reset();
+        }
+
+        async function loadDriversTable() {
+            const driversTable = document.getElementById('driversTable');
+            
+            try {
+                const drivers = await db.getAll('drivers');
+
+                if (drivers.length === 0) {
+                    driversTable.innerHTML = '<p>No drivers found. Add your first driver above.</p>';
+                    return;
+                }
+
+                let tableHtml = `
+                    <h3>Drivers List</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Phone</th>
+                                <th>License Number</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                drivers.forEach(driver => {
+                    tableHtml += `
+                        <tr>
+                            <td>${driver.name}</td>
+                            <td>${driver.phone}</td>
+                            <td>${driver.license_number || 'N/A'}</td>
+                            <td><span class="status ${driver.status.toLowerCase()}">${driver.status}</span></td>
+                            <td>
+                                <button class="btn btn-secondary" onclick="toggleDriverStatus(${driver.id}, '${driver.status}')">
+                                    ${driver.status === 'Active' ? 'Deactivate' : 'Activate'}
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                tableHtml += '</tbody></table>';
+                driversTable.innerHTML = tableHtml;
+
+            } catch (error) {
+                console.error('Error loading drivers table:', error);
+                driversTable.innerHTML = '<div class="error">Error loading drivers. Please refresh.</div>';
+            }
+        }
+
+        async function toggleDriverStatus(id, currentStatus) {
+            try {
+                const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
+                await db.update('drivers', id, { status: newStatus });
+                loadDriversTable();
+            } catch (error) {
+                console.error('Error updating driver status:', error);
+                alert('Error updating driver status.');
+            }
+        }
+
+        // Company Management
+        async function handleCompanySubmit(event) {
+            event.preventDefault();
+
+            try {
+                const companyData = {
+                    name: document.getElementById('companyName').value,
+                    contact_person: document.getElementById('contactPerson').value || null,
+                    phone: document.getElementById('companyPhone').value || null,
+                    email: document.getElementById('companyEmail').value || null,
+                    address: document.getElementById('companyAddress').value || null,
+                    status: 'Active'
+                };
+
+                await db.add('companies', companyData);
+                
+                alert('Company added successfully!');
+                resetCompanyForm();
+                loadCompaniesTable();
+
+            } catch (error) {
+                console.error('Error adding company:', error);
+                alert('Error adding company. Please try again.');
+            }
+        }
+
+        function resetCompanyForm() {
+            document.getElementById('companyForm').reset();
+        }
+
+        async function loadCompaniesTable() {
+            const companiesTable = document.getElementById('companiesTable');
+            
+            try {
+                const companies = await db.getAll('companies');
+
+                if (companies.length === 0) {
+                    companiesTable.innerHTML = '<p>No companies found. Add your first company above.</p>';
+                    return;
+                }
+
+                let tableHtml = `
+                    <h3>Companies List</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Company Name</th>
+                                <th>Contact Person</th>
+                                <th>Phone</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                companies.forEach(company => {
+                    tableHtml += `
+                        <tr>
+                            <td><strong>${company.name}</strong></td>
+                            <td>${company.contact_person || 'N/A'}</td>
+                            <td>${company.phone || 'N/A'}</td>
+                            <td>${company.email || 'N/A'}</td>
+                            <td><span class="status ${company.status.toLowerCase()}">${company.status}</span></td>
+                            <td>
+                                <button class="btn btn-secondary" onclick="toggleCompanyStatus(${company.id}, '${company.status}')">
+                                    ${company.status === 'Active' ? 'Deactivate' : 'Activate'}
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                tableHtml += '</tbody></table>';
+                companiesTable.innerHTML = tableHtml;
+
+            } catch (error) {
+                console.error('Error loading companies table:', error);
+                companiesTable.innerHTML = '<div class="error">Error loading companies. Please refresh.</div>';
+            }
+        }
+
+        async function toggleCompanyStatus(id, currentStatus) {
+            try {
+                const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
+                await db.update('companies', id, { status: newStatus });
+                loadCompaniesTable();
+            } catch (error) {
+                console.error('Error updating company status:', error);
+                alert('Error updating company status.');
+            }
+        }
+    </script>
+</body>
+</html>
